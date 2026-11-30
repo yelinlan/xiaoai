@@ -210,8 +210,13 @@ schtasks /query /tn "XiaoAI-Gateway" >nul 2>&1
 if %errorlevel% equ 0 goto SU_EXISTS
 echo   当前状态：未配置
 echo.
-set /p yn=  是否创建开机自启任务？(Y/N):
-if /i not "%yn%"=="y" goto MENU
+echo   [a] 设置开机自启（创建计划任务）
+echo   [b] 返回菜单
+set /p t=  请选择：
+if "%t%"=="a" goto SU_CREATE_ASK
+goto MENU
+
+:SU_CREATE_ASK
 echo   正在请求管理员权限，请在弹出的窗口里确认 ...
 powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs -ArgumentList '/autostart'"
 goto MENU
@@ -219,7 +224,7 @@ goto MENU
 :SU_EXISTS
 echo   当前状态：已配置（登录时以最高权限启动网关，无黑窗口）
 echo.
-echo   [a] 关闭开机自启（删除任务）
+echo   [a] 撤销开机自启（删除计划任务）
 echo   [b] 返回菜单
 set /p t=  请选择：
 if "%t%"=="a" goto SU_DEL_ASK
