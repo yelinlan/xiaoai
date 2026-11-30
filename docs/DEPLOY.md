@@ -52,58 +52,47 @@ curl -sSfL https://gitee.com/idootop/artifacts/releases/download/open-xiaoai-cli
 
 ### 第 3 步：电脑装 Python
 
-到 [python.org](https://www.python.org/downloads/) 下载安装，安装第一屏**务必勾选 “Add python.exe to PATH”**。装完打开 cmd 验证，并安装唯一的依赖：
+到 [python.org](https://www.python.org/downloads/) 下载安装，安装第一屏**务必勾选 “Add python.exe to PATH”**（3.10 以上，3.13 实测通过）。装完打开 cmd 验证：
 
 ```bat
 python --version
-pip install websockets
 ```
-
-（pip 下载慢可换清华镜像：`pip install websockets -i https://pypi.tuna.tsinghua.edu.cn/simple`）
 
 ### 第 4 步：获取本仓库
 
-```bat
-git clone https://github.com/yelinlan/xiaoai.git
-```
+从 GitHub Releases 下载最新 `xiaoai-gateway.zip` 解压到任意目录（路径最好不含中文和空格）。后文命令都在这个目录里执行。
 
-没装 git 就在 GitHub 页面 **Code → Download ZIP** 解压到任意目录（路径最好不含中文和空格）。后文命令都在这个目录里执行。
+### 第 5 步：一键安装（依赖 + 应用路径 + 防火墙）
 
-### 第 5 步：防火墙放行 4399 端口
+双击 **`一键安装.bat`**，它会自动完成：
 
-**管理员身份**打开 cmd（开始菜单搜 cmd → 右键“以管理员身份运行”），执行一次：
+- **装依赖**：`pip install websockets`（清华镜像，失败自动换官方源）
+- **填应用路径**：扫描本机开始菜单程序，自动把 `apps.json` 里各应用的 `path` 改成你的真实安装路径（QQ/浏览器/Office/Steam 等），重复运行安全
+- **配防火墙**：弹 UAC 提权后添加 4399 端口入站规则（已存在则跳过）
 
-```bat
-netsh advfirewall firewall add rule name="open-xiaoai-gateway" dir=in action=allow protocol=TCP localport=4399
-```
+看到 `[OK] websockets 已就绪` 和防火墙 `[OK]` 即完成。
 
-端口默认 4399，可用环境变量 `GATEWAY_PORT` 修改（改了则防火墙规则、第 2 步的 server.txt 要同步改）。
+> 想手动做也可以：依赖 `pip install websockets`；填路径 `python setup_apps.py` 或 `powershell -ExecutionPolicy Bypass -File scan_apps.ps1` 对照输出改 `apps.json`；防火墙用管理员 cmd 执行一次
+> `netsh advfirewall firewall add rule name="open-xiaoai-gateway" dir=in action=allow protocol=TCP localport=4399`。
+> 端口默认 4399，可用环境变量 `GATEWAY_PORT` 修改（改了则防火墙规则、第 2 步的 server.txt 要同步改）。
 
-### 第 6 步：改配置（必改 3 处，建议 1 处）
+### 第 6 步：按需改配置
 
-仓库里全是作者机器的信息，改成你自己的：
+发布版 `apps.json` 已是通用默认配置，音箱密码为刷机默认的 `open-xiaoai`，路径由第 5 步自动填好。**只有在你改过音箱密码时才需要动配置**：
 
-**① 音箱密码** — `apps.json` 里的 `_音箱` 块。刷机后没改过密码的话就是默认值：
+**① 音箱密码** — `apps.json` 的 `_音箱` 块，改成你设的密码：
 
 ```json
-"_音箱": { "user": "root", "password": "open-xiaoai" }
+"_音箱": { "user": "root", "password": "你的密码" }
 ```
 
-**② 密码应答脚本** — `xiaoai_askpass.bat` 整个文件就一行，改成和①相同的密码：
+**② 密码应答脚本** — `xiaoai_askpass.bat` 那一行同步改成相同密码：
 
 ```bat
-@echo open-xiaoai
+@echo 你的密码
 ```
 
-**③ 应用路径** — `apps.json` 里各应用的 `path` / `cmd` 全是作者电脑的安装路径。先扫一遍自己电脑装了什么：
-
-```bat
-powershell -ExecutionPolicy Bypass -File scan_apps.ps1
-```
-
-对照输出把路径逐个改掉。**不改的后果只是**对应应用「打开XX」失效，其余功能照常。
-
-**④（建议）删掉作者的服务器条目** — `apps.json` 里 `"我的服务器": { ... }` 整块删掉（含作者云服务器 IP），或换成你自己的服务器。
+**③（可选）加自己的应用 / 服务器** — 照抄 `apps.json` 里一个条目改名字和路径即可；想语音连自己的服务器，加一条 `"cmd": "wt.exe ssh user@你的IP"` 的条目。
 
 > 改 JSON 注意别丢逗号、别丢引号；改坏了网关起不来，`gateway.log` 里会报解析错误。
 
@@ -112,7 +101,7 @@ powershell -ExecutionPolicy Bypass -File scan_apps.ps1
 双击 `start.bat`（弹 UAC 窗口点“是”）。黑窗口会实时打日志，按顺序确认三件事：
 
 1. `🚀 小爱语音遥控网关启动 ws://你的IP:4399` —— 网关起来了
-2. `✅ 音箱已连接: ('音箱IP', ...)` —— 音箱连上了（首次启动会自动扫描局域网找音箱，可能要几十秒；仓库自带的 `speaker.json` 记录的是作者音箱，失效后自动重扫，不用管它）
+2. `✅ 音箱已连接: ('音箱IP', ...)` —— 音箱连上了（首次启动会自动扫描局域网找音箱，可能要几十秒；`speaker.json` 是运行时自动生成的音箱记录，失效会自动重扫，不用管它）
 3. 对音箱说「**小爱同学，打开记事本**」→ 记事本弹出，音箱播报「好的，记事本已打开」
 
 三条都过 = 部署完成 🎉。哪条没过 → 看文末「故障排查」。
@@ -164,8 +153,8 @@ schtasks /Create /TN "XiaoAI-Gateway" /SC ONLOGON /RL HIGHEST /F /TR "\"<pythonw
 
 ### ⚠️ 安全提醒
 
-- `apps.json` 和 `xiaoai_askpass.bat` 里是**明文密码**：改完配置后不要 push / fork 到任何公开仓库
-- 仓库历史里遗留的作者密码与服务器 IP 请视为已泄露，不要复用；建议把音箱 SSH 密码改掉（SSH 进音箱执行 `passwd`，然后同步更新上面的①②）
+- `apps.json` 和 `xiaoai_askpass.bat` 里是**明文密码**：改成你自己的密码后不要 push / fork 到任何公开仓库
+- 建议把音箱的 SSH 默认密码改掉（SSH 进音箱执行 `passwd`，然后同步更新上面的①②）
 - 音箱上的 client 会执行 server 端发来的任意脚本，`server.txt` 只指向你自己的电脑，不要连来路不明的地址
 
 ---
@@ -214,15 +203,17 @@ QQ、谷歌浏览器、Edge、记事本、计算器、Word、Excel、PPT、Steam
 | 文件 | 作用 |
 |---|---|
 | `app.py` | 网关全部逻辑（监听 4399 → 匹配指令 → 执行 → 音箱 TTS 确认） |
-| `apps.json` | 应用命令表 + `_音箱`/`_搜索` 配置（可自行扩展；含音箱密码，部署时必改） |
+| `一键安装.bat` | 一键完成依赖安装 + 应用路径扫描 + 防火墙放行（新人第一步） |
+| `start.bat` | 启动脚本（依赖自检 + 自动请求管理员权限；调试用，常驻请用第 8 步的计划任务） |
+| `apps.json` | 应用命令表 + `_音箱`/`_搜索` 配置（可自行扩展；含音箱密码，改过密码才需动） |
 | `xiaoai_askpass.bat` | 音箱 SSH 密码应答脚本（与 `_音箱.password` 保持一致；含明文密码） |
-| `scan_apps.ps1` | 扫描本机已安装的应用，辅助填写 `apps.json` 的路径 |
+| `setup_apps.py` | 扫描本机应用并自动填写 `apps.json` 路径（由一键安装调用） |
+| `scan_apps.ps1` | 列出本机开始菜单程序清单，辅助手动填路径 |
 | `selftest.py` | 本机自测：`python selftest.py 打开QQ`，不需要音箱 |
 | `find_speaker.py` | 找音箱排查工具：`python find_speaker.py --ssh`，只读扫本网段，列出所有设备和候选音箱 |
 | `speaker.json` | 音箱发现结果记录（IP + MAC，运行时自动生成/更新，无需手改） |
 | `gateway.log` | 运行日志（排查问题时看这个） |
 | `client_ssh.log` | 音箱 client 的运行日志（由网关的常驻 SSH 会话保存） |
-| `start.bat` | 启动脚本（会自动请求管理员权限；调试用，常驻请用第 8 步的计划任务） |
 
 ## IP 变化自愈（无需手动配置）
 

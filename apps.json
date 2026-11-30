@@ -1,6 +1,6 @@
 {
   "QQ": {
-    "path": "D:\\myQQ\\Bin\\QQ.exe",
+    "path": "",
     "process": "QQ.exe",
     "aliases": [
       "扣扣"
@@ -12,7 +12,7 @@
     ]
   },
   "谷歌浏览器": {
-    "path": "C:\\Users\\Administrator\\AppData\\Local\\Google\\Chrome\\Application\\chrome.exe",
+    "path": "",
     "process": "chrome.exe",
     "aliases": [
       "浏览器",
@@ -24,7 +24,7 @@
     ]
   },
   "Edge浏览器": {
-    "path": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "path": "",
     "process": "msedge.exe",
     "aliases": [
       "微软浏览器"
@@ -57,7 +57,7 @@
     ]
   },
   "Word": {
-    "path": "C:\\Program Files\\Microsoft Office\\Office16\\WINWORD.EXE",
+    "path": "",
     "process": "WINWORD.EXE",
     "aliases": [
       "word文档"
@@ -67,7 +67,7 @@
     ]
   },
   "Excel": {
-    "path": "C:\\Program Files\\Microsoft Office\\Office16\\EXCEL.EXE",
+    "path": "",
     "process": "EXCEL.EXE",
     "aliases": [
       "电子表格"
@@ -77,7 +77,7 @@
     ]
   },
   "PPT": {
-    "path": "C:\\Program Files\\Microsoft Office\\Office16\\POWERPNT.EXE",
+    "path": "",
     "process": "POWERPNT.EXE",
     "aliases": [
       "幻灯片",
@@ -89,7 +89,7 @@
     ]
   },
   "Steam": {
-    "path": "C:\\Program Files (x86)\\Steam\\Steam.exe",
+    "path": "",
     "process": "steam.exe",
     "aliases": [
       "蒸汽平台"
@@ -99,7 +99,7 @@
     ]
   },
   "VS Code": {
-    "path": "D:\\Microsoft VS Code\\Code.exe",
+    "path": "",
     "process": "Code.exe",
     "aliases": [
       "vscode",
@@ -110,14 +110,14 @@
     ]
   },
   "PyCharm": {
-    "path": "D:\\PyCharm 2025.2.3\\bin\\pycharm64.exe",
+    "path": "",
     "process": "pycharm64.exe",
     "patterns": [
       "py\\s?charm"
     ]
   },
   "IDEA": {
-    "path": "C:\\Program Files\\JetBrains\\IntelliJ IDEA 2025.2\\bin\\idea64.exe",
+    "path": "",
     "process": "idea64.exe",
     "aliases": [
       "intellij"
@@ -128,21 +128,21 @@
     ]
   },
   "WebStorm": {
-    "path": "D:\\myWebstorm\\WebStorm 2024.1.2\\bin\\webstorm64.exe",
+    "path": "",
     "process": "webstorm64.exe",
     "patterns": [
       "web\\s?storm"
     ]
   },
   "CLion": {
-    "path": "F:\\CLion 2023.3.4\\bin\\clion64.exe",
+    "path": "",
     "process": "clion64.exe",
     "patterns": [
       "c\\s?lion"
     ]
   },
   "MATLAB": {
-    "path": "D:\\MyMatlab\\bin\\matlab.exe",
+    "path": "",
     "process": "MATLAB.exe",
     "aliases": [
       "矩阵实验室"
@@ -152,7 +152,7 @@
     ]
   },
   "Navicat": {
-    "path": "D:\\Navicat Premium 16\\navicat.exe",
+    "path": "",
     "process": "navicat.exe",
     "aliases": [
       "数据库工具"
@@ -162,14 +162,14 @@
     ]
   },
   "Typora": {
-    "path": "D:\\Typora\\Typora.exe",
+    "path": "",
     "process": "Typora.exe",
     "patterns": [
       "typora"
     ]
   },
   "Notepad++": {
-    "path": "F:\\myNotepad\\Notepad++\\notepad++.exe",
+    "path": "",
     "process": "notepad++.exe",
     "aliases": [
       "notepad加加"
@@ -179,7 +179,7 @@
     ]
   },
   "有道云笔记": {
-    "path": "D:\\MyYoudao\\ynote-desktop\\有道云笔记.exe",
+    "path": "",
     "process": "有道云笔记.exe",
     "aliases": [
       "云笔记"
@@ -189,7 +189,7 @@
     ]
   },
   "Xmind": {
-    "path": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Xmind\\Xmind.exe",
+    "path": "",
     "process": "Xmind.exe",
     "aliases": [
       "思维导图"
@@ -199,14 +199,14 @@
     ]
   },
   "uTools": {
-    "path": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\utools\\uTools.exe",
+    "path": "",
     "process": "uTools.exe",
     "patterns": [
       "u\\s?tools"
     ]
   },
   "Clash Verge": {
-    "path": "D:\\Clash Verge\\clash-verge.exe",
+    "path": "",
     "process": "clash-verge.exe",
     "aliases": [
       "梯子",
@@ -217,7 +217,7 @@
     ]
   },
   "FinalShell": {
-    "path": "C:\\Users\\Administrator\\AppData\\Local\\finalshell\\finalshell.exe",
+    "path": "",
     "process": "finalshell.exe",
     "aliases": [
       "ssh工具"
@@ -226,27 +226,14 @@
       "final\\s?shell"
     ]
   },
-  "我的服务器": {
-    "cmd": "wt.exe ssh root@124.221.64.168",
-    "aliases": [
-      "服务器",
-      "腾讯云"
-    ],
-    "patterns": [
-      "(我的)?服务器",
-      "124\\.?221\\.?64\\.?168",
-      "腾讯云服务器"
-    ]
-  },
   "Git Bash": {
-    "path": "D:\\Git\\git-bash.exe",
+    "path": "",
     "process": "mintty.exe",
     "patterns": [
       "git\\s?bash"
     ]
   },
   "原神": {
-    "cmd": "\"D:\\FufuLauncher\\FufuLauncher.exe\" --elevated-inject \"C:\\MiHoYo\\Genshin Impact Game\\YuanShen.exe\"",
     "process": "YuanShen.exe",
     "aliases": [
       "米哈游启动器",
@@ -256,7 +243,8 @@
       "原神",
       "米哈游(启动器)?",
       "genshin"
-    ]
+    ],
+    "path": ""
   },
   "_搜索": {
     "name": "百度",
@@ -264,7 +252,7 @@
   },
   "_音箱": {
     "user": "root",
-    "password": "yelinlan@123456"
+    "password": "open-xiaoai"
   },
   "哔哩哔哩": {
     "url": "https://www.bilibili.com",
