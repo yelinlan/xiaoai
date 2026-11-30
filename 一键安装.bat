@@ -43,7 +43,7 @@ echo [OK] websockets 已就绪
 
 rem ---- 3. 扫描本机应用，自动填写路径 ----
 echo.
-echo [3/4] 扫描本机已安装应用，自动填写 apps.json 路径 ...
+echo [3/4] 扫描本机已安装应用，自动填写 config.json 任务路径 ...
 python setup_apps.py
 
 rem ---- 4. 防火墙放行（需要管理员权限）----

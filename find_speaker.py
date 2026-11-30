@@ -8,7 +8,7 @@
 
 用法：
     python find_speaker.py           扫一遍并报告候选
-    python find_speaker.py --ssh     扫完再用 apps.json 里的账号 SSH 验证，并打印音箱当前指向
+    python find_speaker.py --ssh     扫完再用 config.json「音箱」里的账号 SSH 验证，并打印音箱当前指向
 """
 import logging
 import socket
@@ -118,7 +118,7 @@ def main():
             elif ok:
                 print("候选 %s：SSH 能登但没有 /data/open-xiaoai/server.txt，不是小爱音箱" % addr)
             else:
-                print("候选 %s：SSH 登录失败（密码不对？账号见 apps.json 的 _音箱）" % addr)
+                print("候选 %s：SSH 登录失败（密码不对？账号见 config.json 的「音箱」）" % addr)
     else:
         print("结论：本网段找不到小爱音箱。请按顺序检查：")
         print("  1) 音箱通电了吗？指示灯是什么颜色（橙色闪烁＝没连上 WiFi）")

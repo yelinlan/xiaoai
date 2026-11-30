@@ -30,28 +30,45 @@ from urllib.parse import quote
 import websockets
 
 BASE_DIR = Path(__file__).resolve().parent
-APPS_FILE = BASE_DIR / "apps.json"
+CONFIG_FILE = BASE_DIR / "config.json"   # 全部配置集中在这里，见 README
 LOG_FILE = BASE_DIR / "gateway.log"
-SPEAKER_FILE = BASE_DIR / "speaker.json"   # 扫描发现的音箱 IP 记录
+SPEAKER_FILE = BASE_DIR / "speaker.json"   # 运行记录：音箱 IP/MAC（自动生成）
 
-HOST, PORT = "0.0.0.0", int(os.environ.get("GATEWAY_PORT", "4399"))
-DEDUP_WINDOW = 4.0     # 相同识别文本的去重窗口（秒）
-SUPPRESS_NATIVE = True  # 网关接管指令时，重启小爱语音服务掐断原生抢答（不需要时改为 False）
-SUPPRESS_SETTLE = 1.5   # 掐断后等待音频服务恢复的秒数（太短会导致紧随的 TTS 播不出来）
-RESCAN_INTERVAL = int(os.environ.get("GATEWAY_RESCAN", "300"))  # 音箱连着时的巡检间隔（秒）
+try:
+    CFG = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+except Exception as e:
+    print("读取 config.json 失败: %s" % e, file=sys.stderr)
+    CFG = {}
+GW = CFG.get("网关", {})
+
+HOST = "0.0.0.0"
+PORT = int(GW.get("端口", os.environ.get("GATEWAY_PORT", 4399)))
+DEDUP_WINDOW = float(GW.get("去重秒数", 4.0))
+SUPPRESS_NATIVE = bool(GW.get("接管时掐断原生", True))
+SUPPRESS_SETTLE = float(GW.get("掐断后等待秒数", 1.5))
+RESCAN_INTERVAL = int(GW.get("巡检秒数", os.environ.get("GATEWAY_RESCAN", 300)))
 RESCAN_RETRY = 30       # 找不到音箱时的重试起步间隔，连续失败逐次翻倍到 RESCAN_INTERVAL
-SCAN_TIMEOUT = 2.0      # 扫 22 端口的单次超时（原来的 0.6s 对冷 ARP 太短，会漏掉在线音箱）
-IP_WAIT = 90.0          # 开机时等本机拿到有效局域网 IP 的最长秒数
+SCAN_TIMEOUT = float(GW.get("扫描超时秒数", 2.0))
+IP_WAIT = float(GW.get("等本机IP秒数", 90))
 
-WAKE_RE = re.compile(r"^(?:小爱同学|小爱小爱)[,，。]?\s*")
+WAKE_WORDS = [str(w) for w in GW.get("唤醒词", ["小爱同学", "小爱小爱"])]
+WAKE_ALT = "|".join(re.escape(w) for w in sorted(WAKE_WORDS, key=len, reverse=True)) or r"(?!)"
+WAKE_RE = re.compile(r"^(?:%s)[,，。]?\s*" % WAKE_ALT)
 
-# 放行给小爱原生的指令：电脑开关机、电饭锅开关、煮饭。
-# 命中后网关完全不插手（不执行、不掐原生服务、不播确认语），由小爱自己响应。
-PASSTHROUGH_RE = re.compile(
-    r"^(?:(?:打开|启动|运行|开一下|开|关闭|退出|结束|关掉|关了|杀掉|关)(?:一下)?"
-    r"(?:电脑|电饭锅|电饭煲)(?:吧|呗|呀|啊|哈|哦|啦|一下)*"
-    r"|(?:煮饭|做饭|开始煮饭|要煮饭)(?:吧|呗|呀|啊|哈|哦|啦)*)"
-    r"[。，,！!？?~\s]*$"
+# 放行给小爱原生的指令，由 config.json 的「放行」配置生成。
+# 命中后网关完全不插手（不执行、不掐原生服务、不播确认语）。
+_passthrough = CFG.get("放行", {})
+_parts = []
+_verbs = [re.escape(str(v)) for v in _passthrough.get("动词", [])]
+_objects = [re.escape(str(o)) for o in _passthrough.get("对象", [])]
+_solo = [re.escape(str(s)) for s in _passthrough.get("独立", [])]
+if _verbs and _objects:
+    _parts.append(r"(?:%s)(?:一下)?(?:%s)" % ("|".join(_verbs), "|".join(_objects)))
+if _solo:
+    _parts.append(r"(?:%s)" % "|".join(_solo))
+PASSTHROUGH_RE = (
+    re.compile(r"^(?:%s)(?:吧|呗|呀|啊|哈|哦|啦|一下)*[。，,！!？?~\s]*$" % "|".join(_parts))
+    if _parts else None
 )
 
 log = logging.getLogger("gateway")
@@ -139,12 +156,21 @@ def extract_final_texts(data):
 
 # ---------------- 应用表与指令匹配 ----------------
 def load_apps():
+    """每次从 config.json 读取，任务改完不用重启网关。"""
     try:
-        apps = json.loads(APPS_FILE.read_text(encoding="utf-8"))
-        if isinstance(apps, dict):
+        cfg = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+        tasks = cfg.get("任务", {})
+        if isinstance(tasks, dict):
+            apps = dict(tasks)
+            apps["_搜索"] = cfg.get("搜索", {})
+            speaker = cfg.get("音箱", {})
+            apps["_音箱"] = {
+                "user": speaker.get("账号", "root"),
+                "password": speaker.get("密码", "open-xiaoai"),
+            }
             return apps
     except Exception as e:
-        log.error("读取 apps.json 失败: %s", e)
+        log.error("读取 config.json 失败: %s", e)
     return {}
 
 
@@ -170,19 +196,19 @@ def find_app(apps, name):
                 if any(re.fullmatch(pat, c, re.IGNORECASE) for c in candidates):
                     return key, conf
             except re.error:
-                log.warning("apps.json 中 %s 的正则无效: %s", key, pat)
+                log.warning("config.json 任务 %s 的正则无效: %s", key, pat)
     return None, None
 
 
 RE_SEARCH = re.compile(
-    r"^(?:小爱同学|喵喵|帮我|请|麻烦|用浏览器|浏览器|打开浏览器)*[,，。]?\s*"
+    r"^(?:%s)*[,，。]?\s*" % WAKE_ALT +
     r"(?:搜索|搜一下|搜|查一下|查|百度一下)(?:一下)?"
     r"(?P<query>.+?)(?:吧|呗|呀|啊|哈|哦|啦)*[。，,！!？?~\s]*$")
 RE_OPEN = re.compile(
-    r"^(?:小爱同学|喵喵|帮我|请|麻烦|用浏览器|浏览器)*[,，。]?\s*(?:打开|启动|运行|开一下|开)(?:一下)?"
+    r"^(?:%s)*[,，。]?\s*(?:打开|启动|运行|开一下|开)(?:一下)?" % WAKE_ALT +
     r"(?P<app>[A-Za-z0-9\u4e00-\u9fa5·]+?)(?:吧|呗|呀|啊|哈|哦|啦|一下)*[。，,！!？?~\s]*$")
 RE_CLOSE = re.compile(
-    r"^(?:小爱同学|喵喵|帮我|请|麻烦)*[,，。]?\s*(?:关闭|退出|结束|关掉|关了|杀掉)(?:一下)?"
+    r"^(?:%s)*[,，。]?\s*(?:关闭|退出|结束|关掉|关了|杀掉)(?:一下)?" % WAKE_ALT +
     r"(?P<app>[A-Za-z0-9\u4e00-\u9fa5·]+?)(?:吧|呗|呀|啊|哈|哦|啦|一下)*[。，,！!？?~\s]*$")
 
 
@@ -267,7 +293,7 @@ async def handle_instruction(ws, data):
     apps = load_apps()
     for text in texts:
         clean = WAKE_RE.sub("", text).strip()
-        if PASSTHROUGH_RE.fullmatch(clean.replace(" ", "")):
+        if PASSTHROUGH_RE and PASSTHROUGH_RE.fullmatch(clean.replace(" ", "")):
             log.info("↩️ 放行给小爱原生: %s", text)
             continue  # 电脑/电饭锅开关与煮饭不是网关业务，交给小爱自己处理
 
