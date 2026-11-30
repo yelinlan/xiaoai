@@ -258,11 +258,14 @@ def open_target(conf):
     return False
 
 
-def close_app(conf):
+def close_app(conf, was_running=None):
     proc = conf.get("process")
     if not proc:
         return False
-    if not is_process_running(proc):
+    # 调用方已查过一次时直接复用，省掉一次 tasklist 子进程
+    if was_running is None:
+        was_running = is_process_running(proc)
+    if not was_running:
         return True  # 本来就没开，视为关闭成功（确认语会说"没在运行"）
     cf = subprocess.CREATE_NO_WINDOW
     # 先优雅关闭（发 WM_CLOSE）；QQ 这类应用会假死无视消息，必须复核后强杀
@@ -337,7 +340,7 @@ async def handle_instruction(ws, data):
                 await speak(ws, "网页可关不了，要关浏览器就说关闭谷歌浏览器")
                 continue
             was_running = is_process_running(conf.get("process") or "")
-            ok = await asyncio.to_thread(close_app, conf)
+            ok = await asyncio.to_thread(close_app, conf, was_running)
             if ok and not was_running:
                 await speak(ws, "%s本来就没在运行" % app_key)
             else:
@@ -472,6 +475,15 @@ def dropbear_hosts(addrs):
 
 
 # ---------------- 音箱自动发现与指向自愈 ----------------
+# 所有 SSH 调用的公共参数（dropbear 固件：不校验指纹、不写 known_hosts、允许老式 ssh-rsa）
+SSH_BASE = [
+    "ssh",
+    "-o", "StrictHostKeyChecking=no",
+    "-o", "UserKnownHostsFile=NUL",
+    "-o", "HostKeyAlgorithms=+ssh-rsa",
+]
+
+
 def ssh_speaker(ip, user, password, command, timeout=12):
     """Windows OpenSSH + SSH_ASKPASS 免交互执行音箱命令，返回 (是否成功, 输出)。
     注意：askpass 文件不能即用即删——ssh 认证过程中会多次调用它。"""
@@ -479,9 +491,7 @@ def ssh_speaker(ip, user, password, command, timeout=12):
     env = dict(os.environ, SSH_ASKPASS=askpass, SSH_ASKPASS_REQUIRE="force", DISPLAY=":0")
     try:
         r = subprocess.run(
-            ["ssh", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=NUL",
-             "-o", "HostKeyAlgorithms=+ssh-rsa", "-o", "ConnectTimeout=8",
-             "%s@%s" % (user, ip), command],
+            SSH_BASE + ["-o", "ConnectTimeout=8", "%s@%s" % (user, ip), command],
             env=env, capture_output=True, timeout=timeout, text=True,
             creationflags=subprocess.CREATE_NO_WINDOW)
         return r.returncode == 0, r.stdout.strip()
@@ -550,9 +560,7 @@ def start_client_via_ssh(ip, user, password, server_addr):
     errfile = open(BASE_DIR / "client_ssh.log", "ab")
     try:
         _client_ssh = subprocess.Popen(
-            ["ssh", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=NUL",
-             "-o", "HostKeyAlgorithms=+ssh-rsa", "-o", "ServerAliveInterval=30",
-             "%s@%s" % (user, ip), cmd],
+            SSH_BASE + ["-o", "ServerAliveInterval=30", "%s@%s" % (user, ip), cmd],
             env=env, stdout=errfile, stderr=errfile,
             stdin=subprocess.DEVNULL,
             creationflags=subprocess.CREATE_NO_WINDOW)
