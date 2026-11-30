@@ -48,15 +48,19 @@ python selftest.py 打开QQ
 
 ## 开机自启（无黑窗口）
 
-用 `pythonw.exe` 建计划任务（管理员 PowerShell）：
+用 `pythonw.exe` 建计划任务。**先在「项目目录」（即含 `app.py` 的那个文件夹）的地址栏输入 `powershell` 回车**，打开 PowerShell 窗口，然后管理员身份运行：
 
 ```powershell
+$dir = (Get-Location).Path                       # 当前项目目录，不用手改
 $pythonw = (Get-Command python).Source -replace 'python.exe$', 'pythonw.exe'
-$a = New-ScheduledTaskAction -Execute $pythonw -Argument '"%~dp0app.py"' -WorkingDirectory '项目目录'
+$arg = '"' + (Join-Path $dir 'app.py') + '"'      # 拼出 app.py 绝对路径
+$a = New-ScheduledTaskAction -Execute $pythonw -Argument $arg -WorkingDirectory $dir
 $t = New-ScheduledTaskTrigger -AtLogOn
 $p = New-ScheduledTaskPrincipal -UserId $env:USERNAME -RunLevel Highest
 Register-ScheduledTask -TaskName XiaoAI-Gateway -Action $a -Trigger $t -Principal $p
 ```
+
+> `$dir`、`$arg` 会自动取当前目录，无需替换任何占位符。若提示权限不足，用「以管理员身份运行」重新打开 PowerShell 再执行。
 
 手动启动调试前先停掉计划任务，避免抢 4399 端口：
 
@@ -70,4 +74,4 @@ Stop-ScheduledTask -TaskName XiaoAI-Gateway
 - **识别到了但没执行**：对照 `config.json`「任务」里的名称/别名/正则；路径没填时「打开XX」无效（可跑 `setup_apps.py` 自动填）。
 - **日志报 config.json 解析错误**：JSON 语法坏了（多/少逗号、引号），修好后重启。
 - **语音被小爱原生抢答**：`config.json` 的 `网关.接管时掐断原生` 保持 `true`；放行指令（开电脑/煮饭等）不掐断，本来就该原生响应。
-- **安全**：`config.json` 与 `xiaoai_askpass.bat` 含明文密码，别推到公开仓库；音箱 client 会执行网关发来的任意脚本，别让音箱指向陌生地址。
+- **安全**：`config.json` 含明文密码，改成自己的密码后别推到公开仓库；`xiaoai_askpass.bat`、`speaker.json` 由程序运行时生成、已加入 `.gitignore`，不会入库。音箱 client 会执行网关发来的任意脚本，别让音箱指向陌生地址。
