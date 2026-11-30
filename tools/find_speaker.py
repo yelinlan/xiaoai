@@ -6,15 +6,17 @@
 只做 ping / ARP 读取 / TCP 端口探测 / 小米 UDP 握手 / SSH 读取，
 不修改任何网络配置，也不改音箱上的任何东西。
 
-用法：
-    python find_speaker.py           扫一遍并报告候选
-    python find_speaker.py --ssh     扫完再用 config.json「音箱」里的账号 SSH 验证，并打印音箱当前指向
+用法（在项目根目录执行）：
+    python tools/find_speaker.py           扫一遍并报告候选
+    python tools/find_speaker.py --ssh     扫完再用 config.json「音箱」里的账号 SSH 验证，并打印音箱当前指向
 """
 import logging
 import socket
 import sys
 import time
+from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # 让 tools/ 下的脚本能 import 根目录的 app
 import app
 
 logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)

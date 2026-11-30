@@ -3,7 +3,7 @@
 """首次运行配置向导：扫描本机已安装程序，把 config.json「任务」里应用路径自动改成
 本机真实路径。只更新匹配得上的条目，其它条目原样保留；重复运行是安全的。
 
-用法:  python setup_apps.py
+用法:  python tools/setup_apps.py（在项目根目录执行）
 """
 import json
 import os
@@ -11,9 +11,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-BASE = Path(__file__).resolve().parent
-CONFIG = BASE / "config.json"
-SCAN = BASE / "scan_apps.ps1"
+ROOT = Path(__file__).resolve().parent.parent   # 项目根目录（config.json 在这里）
+CONFIG = ROOT / "config.json"
+SCAN = Path(__file__).resolve().parent / "scan_apps.ps1"
 
 
 def scan_shortcuts():

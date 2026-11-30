@@ -4,7 +4,7 @@
 本机自测：模拟音箱 client 连上网关，发送 instruction 事件，
 不需要音箱参与即可验证「识别 -> 匹配 -> 执行 -> 确认语」整条链路。
 
-用法:  python selftest.py 打开QQ
+用法:  python tools/selftest.py 打开QQ（在项目根目录执行）
 """
 import asyncio
 import json

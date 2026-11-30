@@ -8,7 +8,7 @@ rem 依赖自检：没装 websockets 就提示先跑一键安装
 python -c "import websockets" >nul 2>&1
 if %errorlevel% neq 0 (
     echo [X] 缺少依赖 websockets。
-    echo     请先双击「一键安装.bat」完成安装，再运行本文件。
+    echo     请先双击「启动菜单.bat」选 [1] 一键安装，再运行本文件。
     echo.
     pause
     exit /b 1

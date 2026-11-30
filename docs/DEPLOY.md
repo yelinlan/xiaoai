@@ -20,7 +20,7 @@
 
    写错 IP 没关系，网关启动后会自动改写指向并托管 client 的启停。
 
-2. 电脑端：安装 Python 3.10+（勾选 Add to PATH）→ 把 `config.example.json` 复制为 `config.json`（模板已清空本机应用路径）→ 双击 `一键安装.bat`（装依赖、扫描应用路径填进 config.json、配防火墙）→ 双击 `start.bat`。
+2. 电脑端：安装 Python 3.10+（勾选 Add to PATH）→ 把 `config.example.json` 复制为 `config.json`（模板已清空本机应用路径）→ 双击 `启动菜单.bat` 选 `[1] 一键安装`（装依赖、扫描应用路径填进 config.json、配防火墙）→ 选 `[4] 启动网关`（等价于双击 `start.bat`）。
 3. 日志出现 `✅ 音箱已连接` 即可说话。`config.json` 里改音箱 SSH 密码后，重启网关生效。
 
 ## 配置
@@ -31,19 +31,19 @@
 应用路径扫描：
 
 ```bat
-python setup_apps.py
+python tools/setup_apps.py
 ```
 
 只读排查工具（列本网段设备、SSH 状态、音箱当前指向）：
 
 ```bat
-python find_speaker.py --ssh
+python tools/find_speaker.py --ssh
 ```
 
 不接音箱的自测：
 
 ```bat
-python selftest.py 打开QQ
+python tools/selftest.py 打开QQ
 ```
 
 ## 开机自启（无黑窗口）
@@ -70,8 +70,8 @@ Stop-ScheduledTask -TaskName XiaoAI-Gateway
 
 ## 故障排查
 
-- **找不到音箱**：音箱是否通电连 WiFi → 是否同网段 → `python find_speaker.py --ssh` 看指向。电脑 IP 变了网关会自愈，不用手动改。
-- **识别到了但没执行**：对照 `config.json`「任务」里的名称/别名/正则；路径没填时「打开XX」无效（可跑 `setup_apps.py` 自动填）。
+- **找不到音箱**：音箱是否通电连 WiFi → 是否同网段 → `python tools/find_speaker.py --ssh` 看指向。电脑 IP 变了网关会自愈，不用手动改。
+- **识别到了但没执行**：对照 `config.json`「任务」里的名称/别名/正则；路径没填时「打开XX」无效（可跑 `python tools/setup_apps.py` 自动填）。
 - **日志报 config.json 解析错误**：JSON 语法坏了（多/少逗号、引号），修好后重启。
 - **语音被小爱原生抢答**：`config.json` 的 `网关.接管时掐断原生` 保持 `true`；放行指令（开电脑/煮饭等）不掐断，本来就该原生响应。
 - **安全**：`config.json` 含明文密码，改成自己的密码后别推到公开仓库；`xiaoai_askpass.bat`、`speaker.json` 由程序运行时生成、已加入 `.gitignore`，不会入库。音箱 client 会执行网关发来的任意脚本，别让音箱指向陌生地址。

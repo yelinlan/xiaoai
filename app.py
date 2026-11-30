@@ -73,7 +73,6 @@ PASSTHROUGH_RE = (
 
 log = logging.getLogger("gateway")
 
-clients = set()           # 当前连接的音箱 client
 recent_dispatched = []    # [(时间, 归一化文本)] 指令去重
 _rescan_soon = asyncio.Event()   # 音箱断开时置位，守护循环立刻复查而不是干等
 
@@ -351,7 +350,6 @@ async def handle_instruction(ws, data):
 async def handler(ws):
     peer = ws.remote_address
     log.info("✅ 音箱已连接: %s", peer)
-    clients.add(ws)
     try:
         async for raw in ws:
             if isinstance(raw, bytes):
@@ -372,7 +370,6 @@ async def handler(ws):
     except websockets.ConnectionClosed:
         pass
     finally:
-        clients.discard(ws)
         log.info("❌ 音箱断开: %s", peer)
         _rescan_soon.set()   # 立刻叫守护循环复查：音箱/电脑换了 IP 要尽快接回来
 
@@ -494,8 +491,14 @@ def ssh_speaker(ip, user, password, command, timeout=12):
             SSH_BASE + ["-o", "ConnectTimeout=8", "%s@%s" % (user, ip), command],
             env=env, capture_output=True, timeout=timeout, text=True,
             creationflags=subprocess.CREATE_NO_WINDOW)
-        return r.returncode == 0, r.stdout.strip()
-    except Exception:
+        if r.returncode == 0:
+            return True, r.stdout.strip()
+        tail = (r.stderr or "").strip().splitlines()
+        log.warning("🔑 SSH %s 失败(rc=%d): %s", ip, r.returncode,
+                    tail[-1] if tail else "无 stderr")
+        return False, ""
+    except Exception as e:
+        log.warning("🔑 SSH %s 异常: %s", ip, e)
         return False, ""
 
 
@@ -724,10 +727,12 @@ async def main():
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(message)s",
-        datefmt="%H:%M:%S",
+        datefmt="%m-%d %H:%M:%S",
         handlers=handlers)
-    log.info("🚀 小爱语音遥控网关启动 ws://%s:%d", local_ip() or "本机IP待定", PORT)
-    log.info("等待音箱连接…（音箱侧需指向 ws://%s:%d）", local_ip() or "本机IP", PORT)
+    my_ip = local_ip()
+    disp = my_ip or "本机IP待定"
+    log.info("🚀 小爱语音遥控网关启动 ws://%s:%d", disp, PORT)
+    log.info("等待音箱连接…（音箱侧需指向 ws://%s:%d）", disp, PORT)
     asyncio.create_task(speaker_keeper())  # 后台守护：发现音箱、校正指向、断开后自动重接
     async with websockets.serve(handler, HOST, PORT):
         await asyncio.Future()
