@@ -162,7 +162,12 @@ def load_apps():
         tasks = cfg.get("任务", {})
         if isinstance(tasks, dict):
             apps = dict(tasks)
-            apps["_搜索"] = cfg.get("搜索", {})
+            # config.json 用中文键，映射成代码内部 historically 使用的 name/url
+            search = cfg.get("搜索", {})
+            apps["_搜索"] = {
+                "name": search.get("名称", "百度"),
+                "url": search.get("网址模板", "https://www.baidu.com/s?wd={}"),
+            }
             speaker = cfg.get("音箱", {})
             apps["_音箱"] = {
                 "user": speaker.get("账号", "root"),
@@ -320,7 +325,7 @@ async def handle_instruction(ws, data):
             await speak(ws, "好的，已用%s搜索%s" % (engine, app_name))
         elif action == "open":
             if conf is None:
-                await speak(ws, "这个%s我还不会打开，请在apps配置里添加" % app_name)
+                await speak(ws, "这个%s我还不会打开，请在 config.json 任务里添加" % app_name)
                 continue
             ok = await asyncio.to_thread(open_target, conf)
             await speak(ws, ("好的，%s已打开" % app_key) if ok else ("打开%s失败了" % app_key))
@@ -484,6 +489,13 @@ def ssh_speaker(ip, user, password, command, timeout=12):
         return False, ""
 
 
+def is_speaker(addr, user, password):
+    """SSH 验证某 IP 是否为刷了 open-xiaoai 的小爱音箱（只读）。"""
+    ok, out = ssh_speaker(addr, user, password,
+                          "test -f /data/open-xiaoai/server.txt && echo IS_XIAOAI")
+    return ok and "IS_XIAOAI" in out
+
+
 def _ensure_askpass(password):
     """askpass 用固定路径持久保存，避免 ssh 认证中途找不到文件"""
     askpass = BASE_DIR / "xiaoai_askpass.bat"
@@ -571,10 +583,8 @@ def scan_speaker(user, password, known_mac=None):
     log.info("🔎 网段 %s.0/24 的 ARP 邻居 %d 台: %s", base, len(neighbors),
              ", ".join(ip2mac) or "无")
 
-    def is_speaker(addr):
-        ok, out = ssh_speaker(addr, user, password,
-                              "test -f /data/open-xiaoai/server.txt && echo IS_XIAOAI")
-        return ok and "IS_XIAOAI" in out
+    def check(addr):
+        return is_speaker(addr, user, password)
 
     if known_mac:
         want_mac = known_mac.lower()
@@ -582,7 +592,7 @@ def scan_speaker(user, password, known_mac=None):
             if mac != want_mac:
                 continue
             log.info("🔎 按记录的 MAC %s 找到候选 IP: %s", want_mac, addr)
-            if is_speaker(addr):
+            if check(addr):
                 return addr, mac
 
     candidates = dropbear_hosts(ip2mac)
@@ -593,7 +603,7 @@ def scan_speaker(user, password, known_mac=None):
     log.info("🔎 网段扫描完成，dropbear 设备: %s", candidates or "无")
 
     for addr in candidates:
-        if is_speaker(addr):
+        if check(addr):
             return addr, ip2mac.get(addr) or mac_of(addr)
     return None, None
 
@@ -615,12 +625,10 @@ async def ensure_speaker():
     ip, mac = rec.get("ip"), rec.get("mac")
     log.info("🔎 检查音箱（记录IP: %s | 记录MAC: %s | 本机IP: %s）", ip or "无", mac or "无", my_ip)
 
-    def is_speaker(addr):
-        ok, out = ssh_speaker(addr, user, password,
-                              "test -f /data/open-xiaoai/server.txt && echo IS_XIAOAI")
-        return ok and "IS_XIAOAI" in out
+    def check(addr):
+        return is_speaker(addr, user, password)
 
-    if ip and await asyncio.to_thread(is_speaker, ip):
+    if ip and await asyncio.to_thread(check, ip):
         log.info("✅ 记录的音箱可达: %s", ip)
         if not mac:
             mac = await asyncio.to_thread(mac_of, ip)

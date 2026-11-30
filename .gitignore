@@ -1,8 +1,10 @@
 __pycache__/
 *.pyc
-NUL
 *.log
-_ssh_err.log
-_t1.mp3
-_t3.wav
+NUL
+
+# 运行时生成（含明文密码 / 运行时状态），不入库
+xiaoai_askpass.bat
+speaker.json
+.workbuddy/
 .zcode/
