@@ -1,0 +1,4 @@
+# 唯一第三方依赖：与音箱建立 WebSocket 连接
+# Python 3.10+（代码用到 asyncio.to_thread，需 3.9+）
+# 安装：pip install -r requirements.txt
+websockets>=12.0

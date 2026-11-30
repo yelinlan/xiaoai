@@ -20,7 +20,7 @@
 
    写错 IP 没关系，网关启动后会自动改写指向并托管 client 的启停。
 
-2. 电脑端：安装 Python 3.10+（勾选 Add to PATH）→ 双击 `一键安装.bat`（装依赖、扫描应用路径、配防火墙）→ 双击 `start.bat`。
+2. 电脑端：安装 Python 3.10+（勾选 Add to PATH）→ 把 `config.example.json` 复制为 `config.json`（模板已清空本机应用路径）→ 双击 `一键安装.bat`（装依赖、扫描应用路径填进 config.json、配防火墙）→ 双击 `start.bat`。
 3. 日志出现 `✅ 音箱已连接` 即可说话。`config.json` 里改音箱 SSH 密码后，重启网关生效。
 
 ## 配置
