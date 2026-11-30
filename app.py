@@ -45,6 +45,15 @@ IP_WAIT = 90.0          # 开机时等本机拿到有效局域网 IP 的最长�
 
 WAKE_RE = re.compile(r"^(?:小爱同学|小爱小爱)[,，。]?\s*")
 
+# 放行给小爱原生的指令：电脑开关机、电饭锅开关、煮饭。
+# 命中后网关完全不插手（不执行、不掐原生服务、不播确认语），由小爱自己响应。
+PASSTHROUGH_RE = re.compile(
+    r"^(?:(?:打开|启动|运行|开一下|开|关闭|退出|结束|关掉|关了|杀掉|关)(?:一下)?"
+    r"(?:电脑|电饭锅|电饭煲)(?:吧|呗|呀|啊|哈|哦|啦|一下)*"
+    r"|(?:煮饭|做饭|开始煮饭|要煮饭)(?:吧|呗|呀|啊|哈|哦|啦)*)"
+    r"[。，,！!？?~\s]*$"
+)
+
 log = logging.getLogger("gateway")
 
 clients = set()           # 当前连接的音箱 client
@@ -258,6 +267,9 @@ async def handle_instruction(ws, data):
     apps = load_apps()
     for text in texts:
         clean = WAKE_RE.sub("", text).strip()
+        if PASSTHROUGH_RE.fullmatch(clean.replace(" ", "")):
+            log.info("↩️ 放行给小爱原生: %s", text)
+            continue  # 电脑/电饭锅开关与煮饭不是网关业务，交给小爱自己处理
 
         key = text.lower().replace(" ", "")
         if any(s == key for (_, s) in recent_dispatched):
