@@ -70,7 +70,7 @@
       ]
     },
     "谷歌浏览器": {
-      "path": "",
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Google\\Chrome\\Application\\chrome.exe",
       "process": "chrome.exe",
       "aliases": [
         "浏览器",
@@ -82,7 +82,7 @@
       ]
     },
     "Edge浏览器": {
-      "path": "",
+      "path": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
       "process": "msedge.exe",
       "aliases": [
         "微软浏览器"
@@ -147,7 +147,7 @@
       ]
     },
     "Steam": {
-      "path": "",
+      "path": "C:\\Program Files (x86)\\Steam\\Steam.exe",
       "process": "steam.exe",
       "aliases": [
         "蒸汽平台"
@@ -200,7 +200,7 @@
       ]
     },
     "MATLAB": {
-      "path": "",
+      "path": "D:\\MyMatlab\\bin\\matlab.exe",
       "process": "MATLAB.exe",
       "aliases": [
         "矩阵实验室"
@@ -210,7 +210,7 @@
       ]
     },
     "Navicat": {
-      "path": "",
+      "path": "D:\\Navicat Premium 16\\navicat.exe",
       "process": "navicat.exe",
       "aliases": [
         "数据库工具"
@@ -220,14 +220,14 @@
       ]
     },
     "Typora": {
-      "path": "",
+      "path": "D:\\Typora\\Typora.exe",
       "process": "Typora.exe",
       "patterns": [
         "typora"
       ]
     },
     "Notepad++": {
-      "path": "",
+      "path": "F:\\myNotepad\\Notepad++\\notepad++.exe",
       "process": "notepad++.exe",
       "aliases": [
         "notepad加加"
@@ -257,14 +257,14 @@
       ]
     },
     "uTools": {
-      "path": "",
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\utools\\uTools.exe",
       "process": "uTools.exe",
       "patterns": [
         "u\\s?tools"
       ]
     },
     "Clash Verge": {
-      "path": "",
+      "path": "D:\\Clash Verge\\clash-verge.exe",
       "process": "clash-verge.exe",
       "aliases": [
         "梯子",
@@ -275,7 +275,7 @@
       ]
     },
     "FinalShell": {
-      "path": "",
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\finalshell\\finalshell.exe",
       "process": "finalshell.exe",
       "aliases": [
         "ssh工具"

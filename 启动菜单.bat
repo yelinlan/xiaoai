@@ -5,6 +5,8 @@ title 小爱语音遥控 - 启动菜单
 cd /d %~dp0
 
 if "%1"=="/firewall" goto FW_ADMIN
+if "%1"=="/autostart" goto SU_DO_CREATE
+if "%1"=="/noautostart" goto SU_DO_DELETE
 
 :MENU
 cls
@@ -24,6 +26,7 @@ echo    [3] 设置任务
 echo    [4] 配置防火墙（放行 4399）
 echo    [5] 启动网关
 echo    [6] 自测（不需要音箱）
+echo    [7] 开机自启（任务计划程序）
 echo    [0] 退出
 echo  ------------------------------------------------------------
 echo.
@@ -35,6 +38,7 @@ if "%choice%"=="3" goto TASKS
 if "%choice%"=="4" goto FIREWALL
 if "%choice%"=="5" goto STARTGW
 if "%choice%"=="6" goto SELFTEST
+if "%choice%"=="7" goto STARTUP
 if "%choice%"=="0" goto END
 echo  无效输入，请重试。
 ping -n 3 127.0.0.1 >nul
@@ -169,15 +173,61 @@ echo ========== [5] 启动网关 ==========
 echo.
 python -c "import websockets" >nul 2>&1
 if %errorlevel% neq 0 goto START_NOPY
+rem 检测 4399 端口是否已被监听（网关可能已在运行）
+set "RUNPID="
+for /f "tokens=5" %%a in ('netstat -ano ^| findstr ":4399" ^| findstr "LISTENING"') do set "RUNPID=%%a"
+if defined RUNPID goto ALREADY_RUN
+
 echo   正在启动网关（自动提权）...
 echo   看到日志出现 "音箱已连接" 就可以说话了。
 echo   停止：按 Ctrl+C 或关闭窗口。
 echo.
 call start.bat
 goto MENU
+
+:ALREADY_RUN
+echo   [!] 网关已经在运行（PID %RUNPID%），不用重复启动。
+echo.
+set /p yn=  是否先停止旧进程再重新启动？(Y/N):
+if /i not "%yn%"=="y" goto MENU
+taskkill /pid %RUNPID% /f >nul 2>&1
+ping -n 2 127.0.0.1 >nul
+echo   已停止旧进程，正在重新启动 ...
+call start.bat
+goto MENU
+
 :START_NOPY
 echo   [X] 尚未就绪，请先执行菜单 [1] 和 [2]。
 pause
+goto MENU
+
+rem ---------------- 7. 开机自启（任务计划程序） ----------------
+:STARTUP
+cls
+echo ========== [7] 开机自启（任务计划程序） ==========
+echo.
+schtasks /query /tn "XiaoAI-Gateway" >nul 2>&1
+if %errorlevel% equ 0 goto SU_EXISTS
+echo   当前状态：未配置
+echo.
+set /p yn=  是否创建开机自启任务？(Y/N):
+if /i not "%yn%"=="y" goto MENU
+echo   正在请求管理员权限，请在弹出的窗口里确认 ...
+powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs -ArgumentList '/autostart'"
+goto MENU
+
+:SU_EXISTS
+echo   当前状态：已配置（登录时以最高权限启动网关，无黑窗口）
+echo.
+echo   [a] 关闭开机自启（删除任务）
+echo   [b] 返回菜单
+set /p t=  请选择：
+if "%t%"=="a" goto SU_DEL_ASK
+goto MENU
+
+:SU_DEL_ASK
+echo   正在请求管理员权限，请在弹出的窗口里确认 ...
+powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs -ArgumentList '/noautostart'"
 goto MENU
 
 rem ---------------- 6. 自测 ----------------
@@ -192,6 +242,37 @@ if "%q%"=="" set q=打开QQ
 python selftest.py %q%
 pause
 goto MENU
+
+rem ---------------- 提权后执行：创建/删除开机自启任务 ----------------
+:SU_DO_CREATE
+python -c "import sys,os; print(os.path.join(os.path.dirname(sys.executable),'pythonw.exe'))" > "%TEMP%\_pyw.txt" 2>nul
+set /p PYW=<"%TEMP%\_pyw.txt"
+del "%TEMP%\_pyw.txt" 2>nul
+if not exist "%PYW%" (
+  echo   [X] 找不到 pythonw.exe，无法创建无窗口任务。
+  goto SU_DO_END
+)
+schtasks /create /tn "XiaoAI-Gateway" /tr "\"%PYW%\" \"%~dp0app.py\"" /sc onlogon /rl highest /f >nul
+if %errorlevel% equ 0 (
+  echo   [OK] 已创建开机自启任务 XiaoAI-Gateway
+  echo       下次登录 Windows 会自动启动网关（无黑窗口）。
+) else (
+  echo   [X] 创建失败，请检查管理员权限。
+)
+goto SU_DO_END
+
+:SU_DO_DELETE
+schtasks /delete /tn "XiaoAI-Gateway" /f >nul
+if %errorlevel% equ 0 (
+  echo   [OK] 已关闭开机自启（任务已删除）
+) else (
+  echo   [X] 删除失败，可能任务不存在或权限不足。
+)
+
+:SU_DO_END
+echo.
+pause
+exit /b 0
 
 rem ---------------- 退出 ----------------
 :END
